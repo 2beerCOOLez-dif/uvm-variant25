@@ -1,4 +1,4 @@
-"""Интеграционные тесты аргументов CLI, потоков и границ первого этапа."""
+"""Интеграционные тесты CLI, бинарного файла и байтового листинга этапа 2."""
 
 import subprocess
 import sys
@@ -41,12 +41,14 @@ class CliTests(unittest.TestCase):
     """Реальный запуск ассемблера из корня проекта."""
 
     def test_test_mode(self) -> None:
-        """В stdout выводятся только поля команды в требуемом формате."""
+        """В stdout выводятся количество команд и байты машинного кода."""
         result, output = invoke_cli(VALID_SOURCE)
         self.assertEqual(result.returncode, EXIT_SUCCESS, result.stderr)
-        self.assertEqual(result.stdout, "A=0, B=3, C=358\n")
+        self.assertEqual(
+            result.stdout, "Ассемблировано команд: 1\n0x18, 0x98, 0x05, 0x00\n"
+        )
         self.assertEqual(result.stderr, "")
-        self.assertIsNone(output)
+        self.assertEqual(output, b"\x18\x98\x05\x00")
 
     def test_full_specification(self) -> None:
         """CLI воспроизводит все четыре теста варианта 25."""
@@ -54,19 +56,18 @@ class CliTests(unittest.TestCase):
         result, _ = invoke_cli(
             (examples / "spec_tests.json").read_text(encoding="utf-8")
         )
-        expected = (examples / "spec_tests.expected.txt").read_text(
+        expected = (examples / "spec_tests.bytes.txt").read_text(
             encoding="utf-8"
         )
         self.assertEqual(result.returncode, EXIT_SUCCESS, result.stderr)
-        self.assertEqual(result.stdout, expected)
+        self.assertEqual(result.stdout, "Ассемблировано команд: 4\n" + expected)
 
     def test_normal_mode(self) -> None:
-        """Без --test программа подтверждает разбор и не печатает поля."""
+        """Без --test печатается только число команд, бинарный файл пишется."""
         result, output = invoke_cli(VALID_SOURCE, test_mode=False)
         self.assertEqual(result.returncode, EXIT_SUCCESS)
-        self.assertIn("промежуточное представление", result.stdout)
-        self.assertNotIn("A=", result.stdout)
-        self.assertIsNone(output)
+        self.assertEqual(result.stdout, "Ассемблировано команд: 1\n")
+        self.assertEqual(output, b"\x18\x98\x05\x00")
 
     def test_invalid_program(self) -> None:
         """Неверный операнд дает ненулевой код и сообщение в stderr."""
@@ -86,11 +87,11 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("Команда 2", result.stderr)
 
-    def test_stage_one_preserves_existing_output(self) -> None:
-        """Первый этап не изменяет файл будущего машинного кода."""
+    def test_success_replaces_existing_output(self) -> None:
+        """При успешном ассемблировании файл заменяется машинным кодом."""
         result, output = invoke_cli(VALID_SOURCE, previous_output=b"original")
         self.assertEqual(result.returncode, EXIT_SUCCESS)
-        self.assertEqual(output, b"original")
+        self.assertEqual(output, b"\x18\x98\x05\x00")
 
     def test_missing_input_file(self) -> None:
         """Ошибка чтения файла не сопровождается traceback."""
@@ -100,10 +101,11 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
     def test_empty_program(self) -> None:
-        """Для пустой программы тестовый листинг также пуст."""
-        result, _ = invoke_cli("[]")
+        """Пустая программа создает пустой файл и сообщает ноль команд."""
+        result, output = invoke_cli("[]")
         self.assertEqual(result.returncode, EXIT_SUCCESS)
-        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stdout, "Ассемблировано команд: 0\n")
+        self.assertEqual(output, b"")
 
     def test_help(self) -> None:
         """Справка описывает все три параметра без запуска трансляции."""
@@ -126,3 +128,40 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, EXIT_ARGUMENT_ERROR)
         self.assertIn("--input", result.stderr)
         self.assertIn("--output", result.stderr)
+
+    def test_invalid_source_preserves_previous_output(self) -> None:
+        """Ошибка исходника не уничтожает ранее полученный бинарный файл."""
+        result, output = invoke_cli("[{]", previous_output=b"original")
+        self.assertEqual(result.returncode, EXIT_FAILURE)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(output, b"original")
+
+    def test_same_input_and_output(self) -> None:
+        """CLI не перезаписывает JSON бинарным кодом при совпадении путей."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "program.json"
+            path.write_text(VALID_SOURCE, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", "-m", "src.uvm",
+                 "--input", str(path), "--output", str(path)],
+                cwd=PROJECT_DIRECTORY, capture_output=True, text=True,
+                encoding="utf-8", check=False,
+            )
+            self.assertEqual(result.returncode, EXIT_FAILURE)
+            self.assertIn("должны отличаться", result.stderr)
+            self.assertEqual(path.read_text(encoding="utf-8"), VALID_SOURCE)
+
+    def test_output_io_error(self) -> None:
+        """Ошибка записи возвращает ненулевой код без traceback."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "program.json"
+            source.write_text(VALID_SOURCE, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", "-m", "src.uvm",
+                 "--input", str(source), "--output", directory],
+                cwd=PROJECT_DIRECTORY, capture_output=True, text=True,
+                encoding="utf-8", check=False,
+            )
+            self.assertEqual(result.returncode, EXIT_FAILURE)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("Traceback", result.stderr)

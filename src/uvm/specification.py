@@ -1,10 +1,15 @@
-"""Коды операций и разрядность полей команд варианта 25."""
+"""Коды операций, ширина и расположение полей команд варианта 25."""
 
 from dataclasses import dataclass
 
 REGISTER_BITS = 7
 CONSTANT_BITS = 15
 MEMORY_ADDRESS_BITS = 11
+INSTRUCTION_SIZE = 4
+BYTE_ORDER = "little"
+REGISTER_B_OFFSET = 3
+OPERAND_C_OFFSET = 10
+ADDRESS_D_OFFSET = 17
 MIN_FIELD_VALUE = 0
 LOAD_CONST_OPCODE = 0
 READ_MEM_OPCODE = 6
@@ -14,10 +19,11 @@ MOD_OPCODE = 1
 
 @dataclass(frozen=True)
 class FieldSpec:
-    """Имя операнда и количество выделенных ему битов."""
+    """Имя, ширина и смещение операнда в машинной команде."""
 
     name: str
     width: int
+    offset: int
 
     @property
     def maximum(self) -> int:
@@ -34,10 +40,10 @@ class CommandSpec:
     operands: tuple[FieldSpec, ...]
 
 
-REGISTER_B = FieldSpec("B", REGISTER_BITS)
-REGISTER_C = FieldSpec("C", REGISTER_BITS)
-CONSTANT_C = FieldSpec("C", CONSTANT_BITS)
-ADDRESS_D = FieldSpec("D", MEMORY_ADDRESS_BITS)
+REGISTER_B = FieldSpec("B", REGISTER_BITS, REGISTER_B_OFFSET)
+REGISTER_C = FieldSpec("C", REGISTER_BITS, OPERAND_C_OFFSET)
+CONSTANT_C = FieldSpec("C", CONSTANT_BITS, OPERAND_C_OFFSET)
+ADDRESS_D = FieldSpec("D", MEMORY_ADDRESS_BITS, ADDRESS_D_OFFSET)
 COMMANDS = {
     spec.name: spec for spec in (
         CommandSpec("load_const", LOAD_CONST_OPCODE, (REGISTER_B, CONSTANT_C)),
