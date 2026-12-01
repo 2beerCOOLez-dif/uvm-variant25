@@ -1,4 +1,4 @@
-"""Последовательное исполнение базовых команд в общей памяти УВМ."""
+"""Исполнение команд УВМ в общей памяти, включая взятие остатка."""
 
 from .decoder import decode_instruction
 from .errors import MachineError
@@ -45,16 +45,17 @@ class VirtualMachine:
         self.pc += NEXT_COMMAND
 
     def execute(self, instruction: Instruction) -> None:
-        """Выбрать обработчик одной из трех базовых операций."""
+        """Выбрать обработчик одной из четырех операций спецификации."""
         handlers = {
             "load_const": self.load_constant,
             "read_mem": self.read_memory,
             "write_mem": self.write_memory,
+            "mod": self.modulo,
         }
         handler = handlers.get(instruction.command)
         if handler is None:
             raise MachineError(
-                f"Выполнение команды {instruction.command} относится к этапу 4"
+                f"Неизвестная команда исполнения: {instruction.command}"
             )
         handler(instruction)
 
@@ -71,3 +72,11 @@ class VirtualMachine:
         """Выполнить M[R[C]] = R[B] с проверкой адреса и значения."""
         address = self.registers[instruction.c]
         self.memory.write(address, self.registers[instruction.b])
+
+    def modulo(self, instruction: Instruction) -> None:
+        """Выполнить R[C] = M[D] % R[B], запретив нулевой делитель."""
+        dividend = self.memory.read(instruction.d)
+        divisor = self.registers[instruction.b]
+        if divisor == ZERO_WORD:
+            raise MachineError("Делитель команды mod равен нулю")
+        self.registers[instruction.c] = dividend % divisor

@@ -17,7 +17,7 @@ EXIT_FAILURE = 1
 def create_parser() -> argparse.ArgumentParser:
     """Описать параметры бинарного входа, JSON-выхода и границ дампа."""
     parser = argparse.ArgumentParser(
-        description="Интерпретатор УВМ, вариант 25. Этап 3: память."
+        description="Интерпретатор УВМ, вариант 25. Этап 4: взятие остатка."
     )
     parser.add_argument(
         "--input", "-i", type=Path, required=True, help="Бинарная программа"
