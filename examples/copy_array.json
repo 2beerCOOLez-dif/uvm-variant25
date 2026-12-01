@@ -1,0 +1,23 @@
+[
+    {"command": "load_const", "B": 0, "C": 400},
+    {"command": "load_const", "B": 1, "C": 10},
+    {"command": "write_mem", "B": 1, "C": 0},
+    {"command": "load_const", "B": 0, "C": 401},
+    {"command": "load_const", "B": 1, "C": 20},
+    {"command": "write_mem", "B": 1, "C": 0},
+    {"command": "load_const", "B": 0, "C": 402},
+    {"command": "load_const", "B": 1, "C": 30},
+    {"command": "write_mem", "B": 1, "C": 0},
+    {"command": "load_const", "B": 0, "C": 400},
+    {"command": "read_mem", "B": 0, "C": 2},
+    {"command": "load_const", "B": 1, "C": 500},
+    {"command": "write_mem", "B": 2, "C": 1},
+    {"command": "load_const", "B": 0, "C": 401},
+    {"command": "read_mem", "B": 0, "C": 2},
+    {"command": "load_const", "B": 1, "C": 501},
+    {"command": "write_mem", "B": 2, "C": 1},
+    {"command": "load_const", "B": 0, "C": 402},
+    {"command": "read_mem", "B": 0, "C": 2},
+    {"command": "load_const", "B": 1, "C": 502},
+    {"command": "write_mem", "B": 2, "C": 1}
+]

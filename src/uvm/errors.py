@@ -3,3 +3,7 @@
 
 class AssemblerError(ValueError):
     """Некорректный JSON, неизвестная команда или недопустимое поле."""
+
+
+class MachineError(ValueError):
+    """Ошибка машинного кода, адреса памяти или исполнения команды."""

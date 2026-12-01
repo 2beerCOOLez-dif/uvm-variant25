@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 REGISTER_BITS = 7
+OPCODE_BITS = 3
 CONSTANT_BITS = 15
 MEMORY_ADDRESS_BITS = 11
 INSTRUCTION_SIZE = 4

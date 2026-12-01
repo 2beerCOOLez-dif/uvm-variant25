@@ -1,0 +1,6 @@
+[
+    {"command": "load_const", "B": 0, "C": 400},
+    {"command": "load_const", "B": 1, "C": 358},
+    {"command": "write_mem", "B": 1, "C": 0},
+    {"command": "read_mem", "B": 0, "C": 2}
+]
